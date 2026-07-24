@@ -475,7 +475,7 @@
             style="color: #fbbf24; font-size: 24px; margin-bottom: 10px"
             id="laser-status"
           >
-            Catches: 0 / 5
+            Catches: 0 / 3
           </div>
           <div class="progress-bar">
             <div
@@ -506,7 +506,7 @@
             <img src="paw.png" alt="Paw" />
             <div class="modal-title">PURR-FECT!</div>
             <div style="color: #f8fafc; font-size: 18px; margin-bottom: 10px">
-              You caught the laser 5 times!
+              You caught the laser 3 times!
             </div>
             <button
               class="btn-action"
@@ -581,9 +581,87 @@
 
       <!-- 2. The Big Surprise -->
       <div id="screen-surprise" class="screen">
-        <button class="btn-action" onclick="showScreen('screen-missing')">
+        <button class="btn-action" onclick="showScreen('screen-kitten-menu')">
           NEXT
         </button>
+      </div>
+
+      <!-- 2.5 Kitten Chaos Hub -->
+      <div
+        id="screen-kitten-menu"
+        class="screen"
+        style="
+          background-image: url(&quot;The%20Big%20Surprise!.png&quot;);
+          justify-content: center;
+          align-items: center;
+          background-color: rgba(0, 0, 0, 0.65);
+          background-blend-mode: overlay;
+        "
+      >
+        <div class="menu-grid">
+          <div class="game-card" onclick="startFruitGame()">
+            <div class="card-icon">🧺</div>
+            <h3>Fruit Rescue</h3>
+            <p>
+              Catch the falling fruits in the basket before they crash onto the
+              kittens!
+            </p>
+          </div>
+
+          <div class="game-card" onclick="showScreen('screen-missing')">
+            <div class="card-icon">📖</div>
+            <h3>Next Story</h3>
+            <p>Continue the story to see what happens to the kittens...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fruit Rescue Mini-Game -->
+      <div id="screen-fruit" class="screen" style="background-color: #1e1b4b">
+        <button
+          class="btn-back"
+          onclick="
+            stopAllGames();
+            showScreen('screen-kitten-menu');
+          "
+        >
+          ◀ BACK
+        </button>
+        <div
+          class="hud"
+          style="
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+          "
+        >
+          <div
+            style="color: #fbbf24; font-size: 26px; font-weight: 900"
+            id="fruit-status"
+          >
+            Fruits Saved: 0 / 5
+          </div>
+        </div>
+        <canvas id="fruitCanvas"></canvas>
+
+        <!-- Win Popup -->
+        <div id="fruit-win-popup" class="modal-overlay">
+          <div class="modal-content">
+            <img src="paw.png" alt="Paw" />
+            <div class="modal-title">KITTENS SAVED!</div>
+            <div style="color: #f8fafc; font-size: 18px; margin-bottom: 10px">
+              You caught all falling fruits safely!
+            </div>
+            <button
+              class="btn-action"
+              style="font-size: 20px; padding: 12px 35px"
+              onclick="closeFruitPopup()"
+            >
+              CONTINUE
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- 3. The Missing Kittens -->
@@ -625,6 +703,139 @@
 
       function stopAllGames() {
         if (activeAnimation) cancelAnimationFrame(activeAnimation);
+      }
+
+      // --- FRUIT RESCUE LOGIC ---
+      const fruitCanvas = document.getElementById("fruitCanvas");
+      const fruitCtx = fruitCanvas.getContext("2d");
+
+      const basketImg = new Image();
+      basketImg.src = "basket.png";
+      const kittensImg = new Image();
+      kittensImg.src = "kittens.png";
+      const mangoImg = new Image();
+      mangoImg.src = "mango.png";
+      const orangeImg = new Image();
+      orangeImg.src = "orange.png";
+      const appleImg = new Image();
+      appleImg.src = "apple.png";
+      const watermelonImg = new Image();
+      watermelonImg.src = "watermelon.png";
+      const fruitImages = [mangoImg, orangeImg, appleImg, watermelonImg];
+
+      let fruitScore = 0;
+      let basketX = 640;
+      let fallingFruits = [];
+      let fruitFrameCount = 0;
+
+      function startFruitGame() {
+        showScreen("screen-fruit");
+        fruitCanvas.width = 1280;
+        fruitCanvas.height = 720;
+        fruitScore = 0;
+        basketX = 640;
+        fallingFruits = [];
+        fruitFrameCount = 0;
+        document.getElementById("fruit-status").innerText =
+          "Fruits Saved: 0 / 5";
+        document.getElementById("fruit-win-popup").style.display = "none";
+        stopAllGames();
+        loopFruitGame();
+      }
+
+      function loopFruitGame() {
+        fruitCtx.clearRect(0, 0, fruitCanvas.width, fruitCanvas.height);
+
+        // Room Background & Table Cloth Area
+        fruitCtx.fillStyle = "#312e81";
+        fruitCtx.fillRect(0, 0, fruitCanvas.width, fruitCanvas.height);
+
+        // Floor / Kittens Zone
+        fruitCtx.fillStyle = "#1e1b4b";
+        fruitCtx.fillRect(0, 600, fruitCanvas.width, 120);
+
+        // Draw Kittens PNG at bottom
+        if (kittensImg.complete && kittensImg.naturalHeight !== 0) {
+          fruitCtx.drawImage(kittensImg, 640 - 75, 620, 150, 80);
+        } else {
+          fruitCtx.font = "40px Arial";
+          fruitCtx.textAlign = "center";
+          fruitCtx.fillText("🐱🐱🐱", 640, 680);
+        }
+
+        // Spawn Falling Fruits
+        fruitFrameCount++;
+        if (fruitFrameCount % 50 === 0 && fruitScore < 5) {
+          fallingFruits.push({
+            x: Math.random() * 1000 + 140,
+            y: -50,
+            width: 50,
+            height: 50,
+            speed: 6 + Math.random() * 4,
+            img: fruitImages[Math.floor(Math.random() * fruitImages.length)],
+          });
+        }
+
+        // Draw Basket PNG
+        if (basketImg.complete && basketImg.naturalHeight !== 0) {
+          fruitCtx.drawImage(basketImg, basketX - 90, 520, 180, 80);
+        } else {
+          fruitCtx.fillStyle = "#b45309";
+          fruitCtx.fillRect(basketX - 90, 560, 180, 30);
+        }
+
+        // Process Fruits
+        for (let i = fallingFruits.length - 1; i >= 0; i--) {
+          let f = fallingFruits[i];
+          f.y += f.speed;
+
+          // Draw Fruit PNG
+          if (f.img.complete && f.img.naturalHeight !== 0) {
+            fruitCtx.drawImage(f.img, f.x, f.y, f.width, f.height);
+          } else {
+            fruitCtx.fillStyle = "#ef4444";
+            fruitCtx.fillRect(f.x, f.y, f.width, f.height);
+          }
+
+          // Catch Check
+          if (f.y >= 540 && f.y <= 580 && Math.abs(f.x - basketX) < 100) {
+            fallingFruits.splice(i, 1);
+            fruitScore++;
+            document.getElementById("fruit-status").innerText =
+              `Fruits Saved: ${fruitScore} / 5`;
+
+            if (fruitScore >= 5) {
+              document.getElementById("fruit-win-popup").style.display = "flex";
+              stopAllGames();
+              return;
+            }
+            continue;
+          }
+
+          // Missed Fruit -> Reset to top
+          if (f.y > 620) {
+            f.y = -40;
+            f.x = Math.random() * 1000 + 140;
+          }
+        }
+
+        activeAnimation = requestAnimationFrame(loopFruitGame);
+      }
+
+      // Basket Controls (Mouse & Touch)
+      fruitCanvas.addEventListener("mousemove", (e) => {
+        const rect = fruitCanvas.getBoundingClientRect();
+        basketX = (e.clientX - rect.left) * (fruitCanvas.width / rect.width);
+      });
+      fruitCanvas.addEventListener("touchmove", (e) => {
+        const rect = fruitCanvas.getBoundingClientRect();
+        basketX =
+          (e.touches[0].clientX - rect.left) * (fruitCanvas.width / rect.width);
+      });
+
+      function closeFruitPopup() {
+        document.getElementById("fruit-win-popup").style.display = "none";
+        showScreen("screen-kitten-menu");
       }
 
       // --- 3 AM ZOOMIES LOGIC ---
@@ -918,7 +1129,7 @@
         laserScore = 0;
         laserTime = 60 * 60; // 60s Timer
         activePaws = [];
-        document.getElementById("laser-status").innerText = "Catches: 0 / 5";
+        document.getElementById("laser-status").innerText = "Catches: 0 / 3";
         document.getElementById("laser-progress").style.width = "0%";
         document.getElementById("laser-win-popup").style.display = "none";
         stopAllGames();
@@ -933,7 +1144,7 @@
         document.getElementById("laser-timer").innerText =
           `Time: ${Math.ceil(laserTime / 60)}s`;
         if (laserTime <= 0) {
-          alert("Time's up! You failed to catch it 5 times.");
+          alert("Time's up! You failed to catch it 3 times.");
           showScreen("screen-menu");
           return;
         }
@@ -995,11 +1206,11 @@
         if (dist < 80) {
           laserScore++;
           document.getElementById("laser-status").innerText =
-            `Catches: ${laserScore} / 5`;
+            `Catches: ${laserScore} / 3`;
           document.getElementById("laser-progress").style.width =
-            `${(laserScore / 5) * 100}%`;
+            `${(laserScore / 3) * 100}%`;
 
-          if (laserScore >= 5) {
+          if (laserScore >= 3) {
             document.getElementById("laser-win-popup").style.display = "flex";
             stopAllGames();
             return;
